@@ -11,18 +11,15 @@ from models import Message, to_record
 load_dotenv()
 
 TOKEN = os.environ["DISCORD_TOKEN"]
-CHANNEL_ID = os.environ["CHANNEL_IDS"].split(",")[0]
+CHANNEL_IDS = [int(c) for c in os.environ["CHANNEL_IDS"].split(",")]
 DATA_DIR = Path("data")
 
-
-# NEW: find where we left off
-def get_cursor(path: Path) -> int | None:
-    """Newest message ID already saved, or None on the very first run."""
+def get_cursors(path: Path) -> dict[int, int]:
+    """Newest saved message ID per channel. Channels with no saved data are absent."""
     if not path.exists():
-        return None
-    ids = pd.read_parquet(path, columns=["id"])["id"]  # reads only one column
-    return int(ids.max())
-
+        return {}
+    df = pd.read_parquet(path, columns=["channel_id", "id"])
+    return {int(ch): int(i) for ch, i in df.groupby("channel_id")["id"].max().items()}
 
 MAX_RETRIES = 5
 
@@ -80,14 +77,15 @@ def save_parquet(records: list[Message], path: Path) -> None:
 
 if __name__ == "__main__":
     out = DATA_DIR / "messages.parquet"
-    cursor = get_cursor(out)
-    print(f"Cursor: {cursor}")
+    cursors = get_cursors(out)
 
-    raw = fetch_new_messages(CHANNEL_ID, after=cursor)
-    records = [to_record(m) for m in raw]
+    for channel_id in CHANNEL_IDS:
+        cursor = cursors.get(channel_id)  # None if this channel is new
+        print(f"Channel {channel_id}: cursor {cursor}")
 
-    if not records:
-        print("No new messages.")
-    else:
-        save_parquet(records, out)
-        print(f"Saved {len(records)} new messages to {out}")
+        raw = fetch_new_messages(channel_id, after=cursor)
+        records = [to_record(m) for m in raw]
+
+        if records:
+            save_parquet(records, out)  # save after EACH channel
+        print(f"  {len(records)} new")
