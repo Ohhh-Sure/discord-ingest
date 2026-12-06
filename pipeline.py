@@ -50,7 +50,7 @@ def fetch_messages(channel_id: str, after: int | None = None, limit: int = 100) 
     raise RuntimeError(f"Still rate limited after {MAX_RETRIES} attempts")
 
 
-def fetch_new_messages(channel_id: str, after: int | None, page_size: int = 100) -> list[dict]:
+def fetch_new_messages(channel_id: int, after: int | None, page_size: int = 100) -> list[dict]:
     """Every message newer than `after`, oldest first, across as many pages as needed."""
     collected: list[dict] = []
     cursor = after
