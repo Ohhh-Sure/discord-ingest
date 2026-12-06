@@ -44,6 +44,6 @@ def get_messages(
     if has_attachments is not None:
         df = df[(df["attachment_count"] > 0) == has_attachments]
 
-    df = df.sort_values("id", ascending=False).head(limit)  # newest first
+    df = df.sort_values("id", ascending=True).head(limit)  # newest first
     df[ID_COLUMNS] = df[ID_COLUMNS].astype(str)
     return df.to_dict(orient="records")
