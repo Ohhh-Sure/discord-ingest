@@ -1,0 +1,10 @@
+.env
+.venv/
+.git/
+.github/
+.vscode/
+.pytest_cache/
+__pycache__/
+data/
+tests/
+sample_messages.json

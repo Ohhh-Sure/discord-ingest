@@ -2,3 +2,4 @@
 pytest
 respx
 httpx2
+ruff
