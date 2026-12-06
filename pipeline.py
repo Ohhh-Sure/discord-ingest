@@ -1,11 +1,11 @@
 import os
+import time
+from pathlib import Path
+
 import httpx
 import pandas as pd
-import time
-
-
-from pathlib import Path
 from dotenv import load_dotenv
+
 from models import Message, to_record
 
 load_dotenv()
@@ -14,12 +14,14 @@ TOKEN = os.environ["DISCORD_TOKEN"]
 CHANNEL_IDS = [int(c) for c in os.environ["CHANNEL_IDS"].split(",")]
 DATA_DIR = Path("data")
 
+
 def get_cursors(path: Path) -> dict[int, int]:
     """Newest saved message ID per channel. Channels with no saved data are absent."""
     if not path.exists():
         return {}
     df = pd.read_parquet(path, columns=["channel_id", "id"])
     return {int(ch): int(i) for ch, i in df.groupby("channel_id")["id"].max().items()}
+
 
 MAX_RETRIES = 5
 
@@ -47,6 +49,7 @@ def fetch_messages(channel_id: str, after: int | None = None, limit: int = 100) 
 
     raise RuntimeError(f"Still rate limited after {MAX_RETRIES} attempts")
 
+
 def fetch_new_messages(channel_id: str, after: int | None, page_size: int = 100) -> list[dict]:
     """Every message newer than `after`, oldest first, across as many pages as needed."""
     collected: list[dict] = []
@@ -57,11 +60,12 @@ def fetch_new_messages(channel_id: str, after: int | None, page_size: int = 100)
             break
         page.sort(key=lambda m: int(m["id"]))  # oldest first, whatever order Discord used
         collected.extend(page)
-        cursor = int(page[-1]["id"])            # newest ID in this page
+        cursor = int(page[-1]["id"])  # newest ID in this page
         print(f"  page of {len(page)}, cursor -> {cursor}")
-        if len(page) < page_size:               # a short page means nothing more to get
+        if len(page) < page_size:  # a short page means nothing more to get
             break
     return collected
+
 
 # CHANGED: appends to the existing file instead of overwriting it
 def save_parquet(records: list[Message], path: Path) -> None:

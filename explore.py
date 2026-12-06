@@ -22,4 +22,9 @@ with open("sample_messages.json", "w", encoding="utf-8") as f:
     json.dump(messages, f, indent=2, ensure_ascii=False)
 
 for m in messages:
-    print(m["id"], m["author"]["username"], repr(m["content"][:40]), f"{len(m['attachments'])} attachments")
+    print(
+        m["id"],
+        m["author"]["username"],
+        repr(m["content"][:40]),
+        f"{len(m['attachments'])} attachments",
+    )

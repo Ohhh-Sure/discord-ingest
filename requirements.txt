@@ -5,3 +5,5 @@ pandas
 pyarrow
 fastapi
 uvicorn
+ruff
+httpx2

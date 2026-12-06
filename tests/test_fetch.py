@@ -19,10 +19,12 @@ def test_returns_messages_on_success():
 def test_waits_and_retries_after_429(monkeypatch):
     waits = []
     monkeypatch.setattr(pipeline.time, "sleep", waits.append)  # record instead of really sleeping
-    route = respx.get(**DISCORD).mock(side_effect=[
-        httpx.Response(429, json={"retry_after": 0.5}),   # 1st call: rate limited
-        httpx.Response(200, json=[{"id": "1"}]),          # 2nd call: success
-    ])
+    route = respx.get(**DISCORD).mock(
+        side_effect=[
+            httpx.Response(429, json={"retry_after": 0.5}),  # 1st call: rate limited
+            httpx.Response(200, json=[{"id": "1"}]),  # 2nd call: success
+        ]
+    )
 
     assert fetch_messages("123") == [{"id": "1"}]
     assert route.call_count == 2
