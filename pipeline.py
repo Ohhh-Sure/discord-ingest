@@ -1,26 +1,17 @@
 import os
 import time
-from pathlib import Path
 
 import httpx
-import pandas as pd
 from dotenv import load_dotenv
+from google.cloud import bigquery, storage
 
-from models import Message, to_record
+import gcp
+from models import to_record
 
 load_dotenv()
 
 TOKEN = os.environ["DISCORD_TOKEN"]
 CHANNEL_IDS = [int(c) for c in os.environ["CHANNEL_IDS"].split(",")]
-DATA_DIR = Path("data")
-
-
-def get_cursors(path: Path) -> dict[int, int]:
-    """Newest saved message ID per channel. Channels with no saved data are absent."""
-    if not path.exists():
-        return {}
-    df = pd.read_parquet(path, columns=["channel_id", "id"])
-    return {int(ch): int(i) for ch, i in df.groupby("channel_id")["id"].max().items()}
 
 
 MAX_RETRIES = 5
@@ -67,21 +58,10 @@ def fetch_new_messages(channel_id: int, after: int | None, page_size: int = 100)
     return collected
 
 
-# CHANGED: appends to the existing file instead of overwriting it
-def save_parquet(records: list[Message], path: Path) -> None:
-    new_df = pd.DataFrame([r.model_dump() for r in records])
-    if path.exists():
-        df = pd.concat([pd.read_parquet(path), new_df], ignore_index=True)
-    else:
-        df = new_df
-    df = df.drop_duplicates(subset="id").sort_values("id")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(path, index=False)
-
-
 if __name__ == "__main__":
-    out = DATA_DIR / "messages.parquet"
-    cursors = get_cursors(out)
+    bq = bigquery.Client(project=gcp.PROJECT, location="me-west1")
+    gcs = storage.Client(project=gcp.PROJECT)
+    cursors = gcp.get_cursors(bq)
 
     for channel_id in CHANNEL_IDS:
         cursor = cursors.get(channel_id)  # None if this channel is new
@@ -91,5 +71,5 @@ if __name__ == "__main__":
         records = [to_record(m) for m in raw]
 
         if records:
-            save_parquet(records, out)  # save after EACH channel
+            gcp.save(records, gcs, bq)  # save after EACH channel
         print(f"  {len(records)} new")

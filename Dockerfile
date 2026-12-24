@@ -10,7 +10,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY models.py pipeline.py api.py ./
+COPY models.py pipeline.py api.py gcp.py ./
 
 # Don't run as root
 RUN useradd --create-home appuser && mkdir -p /app/data && chown appuser /app/data
